@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sydney Hotel Reservation</title>
+<style>
+:root{color-scheme:light;--ink:#0b1b33;--mute:#52627c;--glass:rgba(255,255,255,.55);--edge:rgba(255,255,255,.75);--field:rgba(255,255,255,.65);--blue:#0066d6;--bg1:#bfe3ff;--bg2:#ffd9c7;--bg3:#d9ccff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#f2f6ff;--mute:#aab8d4;--glass:rgba(28,38,64,.55);--edge:rgba(255,255,255,.16);--field:rgba(255,255,255,.09);--blue:#0a74e8;--bg1:#07264a;--bg2:#4a2433;--bg3:#241d52}}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;color:var(--ink);min-height:100vh;padding:calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(circle at 10% 10%,var(--bg1),transparent 55%),radial-gradient(circle at 95% 35%,var(--bg2),transparent 50%),radial-gradient(circle at 30% 95%,var(--bg3),transparent 60%),var(--bg1);background-attachment:fixed}
+main{max-width:430px;margin:auto;display:grid;gap:14px}
+h1{font-size:34px;line-height:1.1;letter-spacing:-.02em}
+p,small{color:var(--mute)}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:26px;padding:16px;backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);box-shadow:0 10px 30px rgba(10,30,70,.12),inset 0 1px 0 var(--edge)}
+form{display:grid;gap:12px}
+label{display:grid;gap:5px;font-size:14px;color:var(--mute)}
+input[type=text],input[type=number]{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--edge);border-radius:14px;padding:12px;width:100%}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+input[type=checkbox]{appearance:none;width:51px;height:31px;border-radius:31px;background:rgba(120,120,128,.35);position:relative;flex:none;transition:.2s}
+input[type=checkbox]::after{content:"";position:absolute;width:27px;height:27px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.2s;box-shadow:0 2px 5px #0004}
+input:checked[type=checkbox]{background:#34c759}input:checked[type=checkbox]::after{left:22px}
+button{font:600 17px/1 inherit;font-family:inherit;border:0;border-radius:16px;padding:16px;background:var(--blue);color:#fff;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.plain{background:transparent;color:var(--ink);padding:10px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+li{list-style:none;padding:10px 0;border-bottom:1px solid var(--edge)}
+ul{padding:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Sydney Hotel</h1><p>Reservation and billing</p></header>
+<form class="glass" id="f">
+<label>Guest name<input type="text" id="name" required></label>
+<label>Number of nights<input type="number" id="nights" min="1" step="1" inputmode="numeric" required></label>
+<label class="row">Room service (+10%)<input type="checkbox" id="svc"></label>
+<div class="row"><span>Total</span><strong id="preview" style="font-size:28px">$0.00</strong></div>
+<button id="add">Add guest</button>
+<small>1–3 nights $100, 4–10 nights $80.50, 11+ nights $75.50 per night</small>
+</form>
+<section class="glass">
+<div class="row"><strong>Guests</strong><small id="count"></small></div>
+<ul id="list"></ul>
+<div class="row"><span>All bookings</span><strong id="sum"></strong></div>
+<button type="button" class="plain" id="clear">Clear all guests</button>
+</section>
+</main>
+<script>
+const MAX=5,SERVICE=0.10,guests=[],$=id=>document.getElementById(id);
+const money=v=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'}).format(v);
+const rate=n=>n<=3?100:n<=10?80.5:75.5;
+function total(){const n=Number($('nights').value);if(!Number.isInteger(n)||n<1)return 0;const c=n*rate(n);return $('svc').checked?c+c*SERVICE:c}
+function render(){
+  $('list').replaceChildren(...(guests.length?guests.map(g=>{const li=document.createElement('li');li.className='row';const a=document.createElement('span'),b=document.createElement('strong');a.textContent=`${g.name} (${g.nights} ${g.nights===1?'night':'nights'}${g.svc?', room service':''})`;b.textContent=money(g.cost);li.append(a,b);return li}):[Object.assign(document.createElement('li'),{textContent:'No guests yet. Add one above.'})]));
+  $('count').textContent=`${guests.length} of ${MAX}`;
+  $('sum').textContent=money(guests.reduce((s,g)=>s+g.cost,0));
+  $('add').disabled=guests.length>=MAX;
+  $('add').textContent=guests.length>=MAX?'Guest list full':'Add guest';
+  $('preview').textContent=money(total());
+}
+$('f').oninput=()=>$('preview').textContent=money(total());
+$('f').onsubmit=e=>{e.preventDefault();const name=$('name').value.trim();if(!name||!total()||guests.length>=MAX)return;guests.push({name,nights:Number($('nights').value),svc:$('svc').checked,cost:total()});$('f').reset();render()};
+$('clear').onclick=()=>{guests.length=0;render()};
+render();
+</script>
+</body>
+</html>
